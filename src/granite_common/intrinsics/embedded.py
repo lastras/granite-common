@@ -54,8 +54,11 @@ def load_adapter_index(model_path: str | pathlib.Path) -> dict[str, Any] | None:
             )
             with open(file_path, encoding="utf-8") as f:
                 return json.load(f)
-        except huggingface_hub.utils.EntryNotFoundError:
-            # File doesn't exist in this model
+        except (
+            huggingface_hub.utils.EntryNotFoundError,
+            huggingface_hub.utils.RepositoryNotFoundError,
+        ):
+            # File doesn't exist in this model, or model doesn't exist
             return None
     except ImportError:
         # huggingface_hub not available
@@ -102,8 +105,11 @@ def get_embedded_io_yaml(
                 repo_type="model",
             )
             return pathlib.Path(file_path)
-        except huggingface_hub.utils.EntryNotFoundError:
-            # File doesn't exist
+        except (
+            huggingface_hub.utils.EntryNotFoundError,
+            huggingface_hub.utils.RepositoryNotFoundError,
+        ):
+            # File doesn't exist, or model doesn't exist
             return None
     except ImportError:
         # huggingface_hub not available
