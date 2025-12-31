@@ -182,3 +182,55 @@ def obtain_io_yaml(
         file_glob="io.yaml",
     )
     return lora_dir / "io.yaml"
+
+
+def validate_lora_exists(
+    intrinsic_name: str,
+    target_model_name: str,
+    repo_id: str,
+    /,
+    alora: bool = False,
+) -> bool:
+    """
+    Check if a LoRA/aLoRA adapter exists in a HuggingFace repository without downloading.
+
+    Uses the same path resolution logic as obtain_lora() but only validates existence
+    via the HuggingFace Hub API, avoiding unnecessary downloads.
+
+    :param intrinsic_name: Short name of the intrinsic model, such as "certainty".
+    :param target_model_name: Name of the base model for the LoRA or aLoRA adapter.
+    :param repo_id: HuggingFace Hub repository ID containing adapters.
+    :param alora: If ``True``, check for aLoRA version; otherwise check for LoRA
+
+    :returns: ``True`` if the adapter exists in the repository, ``False`` otherwise.
+
+    Example:
+        >>> validate_lora_exists("answerability", "granite-4.0-micro",
+        ...                      "ibm-granite/granite-lib-rag-r1.0", alora=True)
+        True
+    """
+    # Third Party
+    import huggingface_hub
+
+    # Use same normalization and path logic as obtain_lora()
+    target_model_name = BASE_MODEL_TO_CANONICAL_NAME.get(
+        target_model_name, target_model_name
+    )
+
+    lora_str = "alora" if alora else "lora"
+
+    if repo_id in OLD_LAYOUT_REPOS:
+        # Old repository layout
+        lora_subdir_name = f"{intrinsic_name}/{lora_str}/{target_model_name}"
+    else:
+        # Assume new layout otherwise
+        lora_subdir_name = f"{intrinsic_name}/{target_model_name}/{lora_str}"
+
+    # Check if io.yaml exists in that path
+    io_yaml_path = f"{lora_subdir_name}/io.yaml"
+
+    try:
+        return huggingface_hub.file_exists(repo_id=repo_id, filename=io_yaml_path)
+    except Exception:
+        # Repo doesn't exist or other error
+        return False
